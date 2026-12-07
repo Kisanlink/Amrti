@@ -11,6 +11,7 @@ interface Address {
 
 // API Configuration - Import from config file
 import { API_BASE_URL, API_VERSION } from '../config/apiConfig';
+import { isPublicRoute } from '../utils/publicRoutes';
 
 // Request headers
 export const getHeaders = async (isFormData = false): Promise<HeadersInit> => {
@@ -97,14 +98,10 @@ export const apiRequest = async <T>(
       
       // Handle different HTTP status codes
       if (response.status === 401) {
-        // Only show login modal if user is not already on public routes (home, login pages or product/moringa routes)
+        // Only show login modal if user is not already on public routes (home, login pages or product landing routes)
         const currentPath = window.location.pathname;
-        const isPublicRoute = currentPath === '/' ||
-                             currentPath === '/home' ||
-                             currentPath.includes('/login') || 
-                             currentPath.includes('/product/moringa/');
-        
-        if (!isPublicRoute) {
+
+        if (!isPublicRoute(currentPath)) {
           // Check if we've already shown a login modal recently to prevent spam
           const lastLoginModal = localStorage.getItem('lastLoginModal');
           const now = Date.now();
@@ -121,12 +118,8 @@ export const apiRequest = async <T>(
       } else if (response.status === 403) {
         // Only show login modal if user is not already on public routes (home, login pages or product/moringa routes)
         const currentPath = window.location.pathname;
-        const isPublicRoute = currentPath === '/' ||
-                             currentPath === '/home' ||
-                             currentPath.includes('/login') || 
-                             currentPath.includes('/product/moringa/');
-        
-        if (!isPublicRoute) {
+
+        if (!isPublicRoute(currentPath)) {
           const lastLoginModal = localStorage.getItem('lastLoginModal');
           const now = Date.now();
           if (!lastLoginModal || (now - parseInt(lastLoginModal)) > 5000) {
@@ -142,12 +135,8 @@ export const apiRequest = async <T>(
       } else if (response.status === 419) {
         // Only show login modal if user is not already on public routes (home, login pages or product/moringa routes)
         const currentPath = window.location.pathname;
-        const isPublicRoute = currentPath === '/' ||
-                             currentPath === '/home' ||
-                             currentPath.includes('/login') || 
-                             currentPath.includes('/product/moringa/');
-        
-        if (!isPublicRoute) {
+
+        if (!isPublicRoute(currentPath)) {
           const lastLoginModal = localStorage.getItem('lastLoginModal');
           const now = Date.now();
           if (!lastLoginModal || (now - parseInt(lastLoginModal)) > 5000) {

@@ -18,6 +18,8 @@ import About from './pages/About';
 import Products from './pages/Products';
 import ProductDetail from './pages/ProductDetail';
 import MoringaProduct from './pages/MoringaProduct';
+import StaticProductLanding from './pages/StaticProductLanding';
+import { isPublicRoute } from './utils/publicRoutes';
 import Recipes from './pages/Recipes';
 import RecipeDetail from './pages/RecipeDetail';
 import RecipeSubmission from './pages/RecipeSubmission';
@@ -113,12 +115,8 @@ function AppContent() {
     const handleLoginRequired = (event: CustomEvent) => {
       // Don't show login modal on public routes like home, product/moringa, login
       const currentPath = window.location.pathname;
-      const isPublicRoute = currentPath === '/' ||
-                           currentPath === '/home' ||
-                           currentPath.includes('/login') || 
-                           currentPath.includes('/product/moringa/');
-      
-      if (isPublicRoute) {
+
+      if (isPublicRoute(currentPath)) {
         return; // Don't show modal on public routes
       }
       
@@ -291,6 +289,12 @@ function AppContent() {
             <Route path="/products/moringa101" element={<MoringaProduct />} />
             <Route path="/moringa" element={<MoringaProduct />} />
             <Route path="/product/moringa/101" element={<MoringaProduct />} />
+            {/* Dedicated static product landing pages (print-ready URLs) */}
+            <Route path="/product/carrot/102" element={<StaticProductLanding slug="carrot" />} />
+            <Route path="/product/beetroot/103" element={<StaticProductLanding slug="beetroot" />} />
+            <Route path="/product/tomato/104" element={<StaticProductLanding slug="tomato" />} />
+            <Route path="/product/turmeric/105" element={<StaticProductLanding slug="turmeric" />} />
+            <Route path="/product/amla/106" element={<StaticProductLanding slug="amla" />} />
             <Route path="/recipes" element={<Recipes />} />
             <Route path="/recipes/:id" element={<RecipeDetail />} />
             <Route path="/recipe-submission" element={<RecipeSubmission />} />
