@@ -10,6 +10,7 @@ import CartPopup from '../ui/CartPopup';
 import CartCount from '../ui/CartCount';
 import { useWishlistCount } from '../../hooks/queries/useWishlist';
 import { useAppSelector } from '../../store';
+import { isPublicRoute as isPublicLandingRoute } from '../../utils/publicRoutes';
 
 const Navbar = () => {
 
@@ -161,7 +162,8 @@ const Navbar = () => {
                            location.pathname.includes('/about') ||
                            location.pathname.includes('/recipes') ||
                            location.pathname.includes('/contact') ||
-                           location.pathname.includes('/faq');
+                           location.pathname.includes('/faq') ||
+                           isPublicLandingRoute(location.pathname);
       // Only redirect from protected routes, not from public routes like home
       if (!isPublicRoute && !location.pathname.startsWith('/admin')) {
         // Only redirect if not on a public route

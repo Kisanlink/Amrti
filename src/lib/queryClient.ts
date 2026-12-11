@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
+import { isPublicRoute } from '../utils/publicRoutes';
 
 // Create a client
 export const queryClient = new QueryClient({
@@ -142,12 +143,10 @@ export const handleQueryError = (error: any) => {
   
   // Handle different types of errors
   if (error?.response?.status === 401) {
-    // Unauthorized - redirect to login (but not on public routes like product/moringa)
+    // Unauthorized - redirect to login (but not on public routes like product landing pages)
     const currentPath = window.location.pathname;
-    const isPublicRoute = currentPath.includes('/login') || 
-                         currentPath.includes('/product/moringa/');
-    
-    if (!isPublicRoute) {
+
+    if (!isPublicRoute(currentPath)) {
       window.dispatchEvent(new CustomEvent('loginRequired'));
     }
   } else if (error?.response?.status === 403) {
