@@ -17,7 +17,6 @@ import Home from './pages/Home';
 import About from './pages/About';
 import Products from './pages/Products';
 import ProductDetail from './pages/ProductDetail';
-import MoringaProduct from './pages/MoringaProduct';
 import StaticProductLanding from './pages/StaticProductLanding';
 import { isPublicRoute } from './utils/publicRoutes';
 import Recipes from './pages/Recipes';
@@ -286,9 +285,9 @@ function AppContent() {
             <Route path="/about" element={<About />} />
             <Route path="/products" element={<Products />} />
             <Route path="/product/:id" element={<ProductDetail />} />
-            <Route path="/products/moringa101" element={<MoringaProduct />} />
-            <Route path="/moringa" element={<MoringaProduct />} />
-            <Route path="/product/moringa/101" element={<MoringaProduct />} />
+            <Route path="/products/moringa101" element={<StaticProductLanding slug="moringa" />} />
+            <Route path="/moringa" element={<StaticProductLanding slug="moringa" />} />
+            <Route path="/product/moringa/101" element={<StaticProductLanding slug="moringa" />} />
             {/* Dedicated static product landing pages (print-ready URLs) */}
             <Route path="/product/carrot/102" element={<StaticProductLanding slug="carrot" />} />
             <Route path="/product/beetroot/103" element={<StaticProductLanding slug="beetroot" />} />
