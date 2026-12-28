@@ -59,6 +59,9 @@ function AppContent() {
 
   // Check if current route is an admin route
   const isAdminRoute = location.pathname.startsWith('/admin');
+  // The landing ('/') is a full-bleed experience with its own header/footer.
+  const isLandingRoute = location.pathname === '/';
+  const hideChrome = isAdminRoute || isLandingRoute;
 
   // Initialize counters and auth state on app mount
   useEffect(() => {
@@ -281,8 +284,8 @@ function AppContent() {
         <WelcomeScreen onComplete={handleWelcomeComplete} duration={4000} />
       )}
       <div className="flex flex-col min-h-screen">
-        {!isAdminRoute && <Navbar />}
-        <main className={isAdminRoute ? 'flex-grow' : 'flex-grow'}>
+        {!hideChrome && <Navbar />}
+        <main className="flex-grow">
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/about" element={<About />} />
@@ -317,7 +320,7 @@ function AppContent() {
             <Route path="/cancellation-refund" element={<CancellationRefund />} />
           </Routes>
         </main>
-        {!isAdminRoute && <Footer />}
+        {!hideChrome && <Footer />}
       </div>
       
       {/* Login Required Modal */}
