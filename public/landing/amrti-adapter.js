@@ -156,6 +156,15 @@
     return el && el.closest ? el.closest(sel) : null;
   }
 
+  // Navigate the whole tab (the React app), escaping the iframe when the landing is framed.
+  function go(path) {
+    try {
+      (window.top || window).location.href = path;
+    } catch (e) {
+      window.location.href = path; // cross-origin top -> fall back to this frame
+    }
+  }
+
   function installBridge() {
     // Intercept commerce clicks in the capture phase, before the bundle's own handlers.
     document.addEventListener("click", function (e) {
@@ -163,14 +172,14 @@
       if (buy && buy.getAttribute("data-buy")) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        window.location.href = reactProductPath(buy.getAttribute("data-buy"));
+        go(reactProductPath(buy.getAttribute("data-buy")));
         return;
       }
       var bag = closestEl(e.target, "#openbag");
       if (bag) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        window.location.href = "/cart";
+        go("/cart");
       }
     }, true);
 
