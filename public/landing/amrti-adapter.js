@@ -142,7 +142,65 @@
     document.head.appendChild(s);
   }
 
+  // ---- Bridge: hand the bundle's purchase/bag actions to the React + Go store. ----
+  // The premium in-bundle browsing (product views, scene) is kept; only the actual
+  // commerce commit leaves the landing for the real cart/checkout.
+  function reactProductPath(slug) {
+    var jar = window.AMRTI && window.AMRTI.v && window.AMRTI.v[slug + "-jar"];
+    var id = jar && jar.id;
+    return id && /^PROD/i.test(id) ? "/product/" + encodeURIComponent(id) : "/products";
+  }
+
+  function closestEl(node, sel) {
+    var el = node && (node.closest ? node : node.parentElement);
+    return el && el.closest ? el.closest(sel) : null;
+  }
+
+  function installBridge() {
+    // Intercept commerce clicks in the capture phase, before the bundle's own handlers.
+    document.addEventListener("click", function (e) {
+      var buy = closestEl(e.target, "[data-buy]");
+      if (buy && buy.getAttribute("data-buy")) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        window.location.href = reactProductPath(buy.getAttribute("data-buy"));
+        return;
+      }
+      var bag = closestEl(e.target, "#openbag");
+      if (bag) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        window.location.href = "/cart";
+      }
+    }, true);
+
+    // Stub the Shopify AJAX cart endpoints the bundle pokes, so they never 404 or error.
+    // The bundle reassigns window.fetch at boot, so expose the wrapper via a getter and
+    // capture whatever real fetch the bundle installs through the setter.
+    var realFetch = window.fetch ? window.fetch.bind(window) : null;
+    var wrapped = function (input, init) {
+      var url = typeof input === "string" ? input : (input && input.url) || "";
+      if (/\/cart\.js(\?|$)/.test(url) || /\/cart\/(add|update|change|clear)/.test(url)) {
+        var emptyCart = { token: "landing", item_count: 0, items: [], total_price: 0, items_subtotal_price: 0, currency: "INR" };
+        return Promise.resolve(new Response(JSON.stringify(emptyCart), {
+          status: 200, headers: { "Content-Type": "application/json" }
+        }));
+      }
+      return realFetch ? realFetch(input, init) : Promise.reject(new Error("fetch unavailable"));
+    };
+    try {
+      Object.defineProperty(window, "fetch", {
+        configurable: true,
+        get: function () { return wrapped; },
+        set: function (v) { if (typeof v === "function") realFetch = v.bind(window); }
+      });
+    } catch (e) {
+      window.fetch = wrapped; // fallback if fetch can't be redefined
+    }
+  }
+
   function init() {
+    installBridge();
     var url = apiBase() + "/products?per_page=100";
     var done = false;
     var finish = function () { if (done) return; done = true; buildAMRTI(); bootBundle(); };
