@@ -24,8 +24,9 @@ const Home = () => {
     <iframe
       src={LANDING_SRC}
       title="Amrti"
+      scrolling="yes"
       className="block w-full border-0"
-      style={{ height: '100dvh' }}
+      style={{ height: '100dvh', overscrollBehavior: 'contain' }}
       allow="autoplay; fullscreen"
     />
   );
