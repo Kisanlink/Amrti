@@ -208,8 +208,18 @@
     }
   }
 
+  // v1: teas are not in the catalogue — if the bundle routes to #tea, send it to #shop.
+  function guardTeaRoute() {
+    var redirect = function () {
+      if (location.hash === "#tea") location.hash = "shop";
+    };
+    window.addEventListener("hashchange", redirect);
+    redirect();
+  }
+
   function init() {
     installBridge();
+    guardTeaRoute();
     var url = apiBase() + "/products?per_page=100";
     var done = false;
     var finish = function () { if (done) return; done = true; buildAMRTI(); bootBundle(); };
