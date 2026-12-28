@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Amrti — Grown whole. Dried in the shade.</title>
+<meta name="description" content="Six everyday ingredients from Amrti, finely ground.">
+<meta property="og:site_name" content="Amrti">
+<meta property="og:title" content="Amrti">
+<meta property="og:type" content="website">
+<meta property="og:image" content="/landing/moringa-gift.webp">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Cormorant+Garamond:wght@400;500&family=Source+Serif+4:wght@600&family=Montserrat:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/landing/amrti.css">
+<style>:root{--m:url(/landing/amrti-logo-wide.png)}.lg.full{--m:url(/landing/amrti-logo-full.png)}</style>
+<!-- Lenis loaded synchronously so window.Lenis is ready before the app bundle boots -->
+<script src="/landing/lenis.min.js"></script>
+</head>
+<body>
+<header class="gut"><a href="#home" aria-label="Amrti home"><span class="lg"></span></a><nav><a href="#shop">Shop</a><button type="button" id="openbag">Bag</button></nav></header>
+
+<div id="story">
+ <div id="stage">
+  <div id="glow"></div>
+  <img class="ph" id="phburst" alt=""><img class="ph" id="phbowl" alt=""><img class="ph" id="phinside" alt="">
+  <canvas id="gl" role="img" aria-label="3D scene of the produce being picked, dried, finely ground and packed"></canvas>
+  <div id="copy"><div class="copy gut" style="opacity:1;visibility:visible"><h1>Grown whole. Dried in the shade.</h1><p>Six everyday ingredients from Amrti, finely ground.</p></div></div>
+  <img id="poster" src="/landing/moringa-whole.webp" alt="" width="900" height="900" fetchpriority="high">
+  <p id="boot" role="status">Still loading. If this stays, please refresh the page.</p>
+ </div>
+ <div id="beats"></div>
+</div>
+<main id="more"></main>
+<dialog id="bag" aria-label="Your bag" data-lenis-prevent></dialog>
+<dialog id="quick" aria-label="Choose a pack" data-lenis-prevent></dialog>
+<div id="sheet" aria-label="All products"></div>
+<nav id="dock" aria-label="Products"><div id="pick"></div><div id="mini"><button type="button" id="menu" aria-expanded="false" aria-controls="sheet"><span></span><svg viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 6.5L6 1.5L11 6.5"/></svg></button></div></nav>
+
+<footer class="gut"><a href="#home" aria-label="Amrti home"><span class="lg full"></span></a><nav id="fnav"></nav>
+<nav id="pol" aria-label="Policies"></nav>
+<p class="who"></p></footer>
+
+<noscript><div class="txt gut"><h1>Amrti</h1><p>Six everyday ingredients, finely ground. Please enable JavaScript to view the shop.</p></div></noscript>
+
+<!-- Builds window.AMRTI then boots the app bundle. Commit 3 replaces the placeholder data with live data from the Go API. -->
+<script src="/landing/amrti-adapter.js"></script>
+</body>
+</html>
