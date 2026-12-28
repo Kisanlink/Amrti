@@ -1,14 +1,17 @@
 /*
  * Amrti landing adapter.
  * Builds the window.AMRTI data global the vendored app bundle (amrti.min.js) reads,
- * then boots the bundle. In this commit the product data is a hardcoded PLACEHOLDER
- * so the 3D hero renders standalone; a later commit replaces it with live data from
- * the Go API and adds the cart/nav bridge + fetch stubs.
+ * then boots the bundle.
+ *
+ * Product data comes from the Go catalogue API (GET {apiBase}/products). If the API
+ * is unreachable (backend down, cross-origin in dev, etc.) it falls back to the
+ * baked-in catalogue below so the hero always renders. A later commit adds the
+ * cart/nav bridge + Shopify fetch stubs.
  */
 (function () {
   "use strict";
 
-  // Vendored image assets (public/landing/*.webp|*.png). Keyed exactly as the bundle looks them up.
+  // ---- Vendored image assets (public/landing/*). Keyed exactly as the bundle looks them up. ----
   var ASSET_NAMES = [
     "amla-bowl.webp","amla-burst.webp","amla-dry.webp","amla-gift.webp","amla-jar.webp","amla-jarback.webp","amla-jarcut.webp","amla-macro.webp","amla-wet.webp","amla-whole.webp",
     "amrti-logo-full.png","amrti-logo-wide.png",
@@ -23,9 +26,9 @@
   var img = {};
   ASSET_NAMES.forEach(function (n) { img[n] = "/landing/" + n; });
 
-  // PLACEHOLDER catalogue — replaced by live Go products in a later commit.
-  // price is in paise (the bundle formats money in minor units, like Shopify).
-  var GRINDS = [
+  // ---- The six grinds. Fallback price (paise) + static details; live data is merged over this. ----
+  var PACKS = ["pouch", "jar", "gift"];
+  var CATALOGUE = [
     { slug: "moringa",  name: "Moringa",  price: 29900, available: true,  id: "PROD00000004" },
     { slug: "tomato",   name: "Tomato",   price: 24900, available: true,  id: "PROD00000002" },
     { slug: "beetroot", name: "Beetroot", price: 24900, available: true,  id: "PROD00000006" },
@@ -33,49 +36,132 @@
     { slug: "carrot",   name: "Carrot",   price: 24900, available: false, id: null },
     { slug: "turmeric", name: "Turmeric", price: 29900, available: false, id: null }
   ];
-
-  var v = {}; // variant/pack map: "{slug}-{pack}" -> { id, price, available }
-  var d = {}; // details map: slug -> { ing, shelf, farm, label }
-  GRINDS.forEach(function (g) {
-    ["pouch", "jar", "gift"].forEach(function (pack) {
-      v[g.slug + "-" + pack] = { id: g.id || (g.slug + "-" + pack), price: g.price, available: g.available };
-    });
-    d[g.slug] = {
-      ing: g.name + " (100%).",
-      shelf: "12 months",
-      farm: "Grown with Amrti partner farms.",
-      label: ""
-    };
-  });
-
-  window.AMRTI = {
-    root: location.origin + "/",
-    start: "",
-    three: "/landing/three.min.js",
-    title: "Amrti",
-    edit: false,
-    batch: "",
-    open: false, // disables the bundle's own Shopify/Razorpay checkout; Buy will bridge to React
-    img: img,
-    v: v,
-    d: d,
-    biz: {
-      name: "Agros Link Private Limited",
-      address: "Hyderabad, Telangana, India",
-      origin: "India",
-      fssai: "23624030001453",
-      gstin: "36AAWCA6575D1Z7",
-      email: "help@amrti.com",
-      phone: "",
-      veg: true,
-      teaqty: "",
-      teashelf: ""
-    }
+  var DETAILS = {
+    moringa:  { ing: "Moringa leaf (100%).",   shelf: "12 months", farm: "Grown with Amrti partner farms.", label: "" },
+    tomato:   { ing: "Tomato (100%).",         shelf: "12 months", farm: "Grown with Amrti partner farms.", label: "" },
+    beetroot: { ing: "Beetroot (100%).",       shelf: "12 months", farm: "Grown with Amrti partner farms.", label: "" },
+    amla:     { ing: "Amla (100%).",           shelf: "12 months", farm: "Grown with Amrti partner farms.", label: "" },
+    carrot:   { ing: "Carrot (100%).",         shelf: "12 months", farm: "Grown with Amrti partner farms.", label: "" },
+    turmeric: { ing: "Turmeric (100%).",       shelf: "12 months", farm: "Grown with Amrti partner farms.", label: "" }
   };
 
-  // Boot the app bundle now that window.AMRTI is ready.
-  var s = document.createElement("script");
-  s.src = "/landing/amrti.min.js";
-  s.defer = true;
-  document.head.appendChild(s);
+  // ---- Resolve the Go API base: explicit global > <meta> > same-origin default. ----
+  function apiBase() {
+    if (window.AMRTI_API_BASE) return String(window.AMRTI_API_BASE).replace(/\/$/, "");
+    var m = document.querySelector('meta[name="amrti-api-base"]');
+    if (m && m.content) return m.content.replace(/\/$/, "");
+    return location.origin + "/api/v1";
+  }
+
+  // Pull the product array out of whatever envelope the API returns.
+  function extractProducts(body) {
+    if (!body) return [];
+    if (Array.isArray(body)) return body;
+    if (body.data && Array.isArray(body.data.products)) return body.data.products;
+    if (Array.isArray(body.products)) return body.products;
+    if (body.data && Array.isArray(body.data)) return body.data;
+    return [];
+  }
+
+  function toPaise(p) {
+    var n = Number(p);
+    return isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
+  }
+
+  function stockNum(p) {
+    var s = p.stock != null ? p.stock : p.available_stock;
+    var n = Number(s);
+    return isFinite(n) ? n : null;
+  }
+
+  function isAvailable(p) {
+    var st = (p.stock_status || "").toString().toLowerCase();
+    if (st.indexOf("out") !== -1) return false;
+    var n = stockNum(p);
+    if (n != null) return n > 0;
+    return p.is_active !== false; // no stock info -> trust active flag
+  }
+
+  // Merge live Go products onto the baked-in catalogue by name match.
+  function mergeLive(products) {
+    products.forEach(function (p) {
+      var name = (p.name || "").toString().toLowerCase();
+      for (var i = 0; i < CATALOGUE.length; i++) {
+        var c = CATALOGUE[i];
+        if (name.indexOf(c.slug) !== -1) {
+          var paise = toPaise(p.price);
+          if (paise) c.price = paise;
+          if (p.id) c.id = String(p.id);
+          c.available = isAvailable(p);
+          break;
+        }
+      }
+    });
+  }
+
+  function buildAMRTI() {
+    var v = {}; // "{slug}-{pack}" -> { id, price, available }
+    var d = {}; // slug -> { ing, shelf, farm, label }
+    CATALOGUE.forEach(function (c) {
+      PACKS.forEach(function (pack) {
+        v[c.slug + "-" + pack] = { id: c.id || (c.slug + "-" + pack), price: c.price, available: c.available };
+      });
+      d[c.slug] = DETAILS[c.slug];
+    });
+
+    window.AMRTI = {
+      root: location.origin + "/",
+      start: "",
+      three: "/landing/three.min.js",
+      title: "Amrti",
+      edit: false,
+      batch: "",
+      open: false, // keep the bundle's own Shopify/Razorpay checkout off; Buy bridges to React
+      img: img,
+      v: v,
+      d: d,
+      biz: {
+        name: "Agros Link Private Limited",
+        address: "Hyderabad, Telangana, India",
+        origin: "India",
+        fssai: "23624030001453",
+        gstin: "36AAWCA6575D1Z7",
+        email: "help@amrti.com",
+        phone: "",
+        veg: true,
+        teaqty: "",
+        teashelf: ""
+      }
+    };
+  }
+
+  function bootBundle() {
+    var s = document.createElement("script");
+    s.src = "/landing/amrti.min.js";
+    s.defer = true;
+    document.head.appendChild(s);
+  }
+
+  function init() {
+    var url = apiBase() + "/products?per_page=100";
+    var done = false;
+    var finish = function () { if (done) return; done = true; buildAMRTI(); bootBundle(); };
+
+    // Never let a slow/failed API hold the hero hostage.
+    var timer = setTimeout(finish, 4000);
+
+    fetch(url, { headers: { Accept: "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (body) {
+        var products = extractProducts(body);
+        if (products.length) mergeLive(products);
+        else console.warn("[amrti] no products from API; using fallback catalogue");
+      })
+      .catch(function (e) {
+        console.warn("[amrti] products API unreachable; using fallback catalogue", e && e.message);
+      })
+      .then(function () { clearTimeout(timer); finish(); });
+  }
+
+  init();
 })();
